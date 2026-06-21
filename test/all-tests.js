@@ -1,6 +1,7 @@
 var fs = require("fs"),
     assert = require("assert"),
-    parser = require("../lib/jsonlint").parser;
+    parser = require("../lib/jsonlint").parser,
+    formatter = require("../lib/formatter.js").formatter;
 
 exports["test object"] = function () {
     var json = '{"foo": "bar"}';
@@ -15,6 +16,15 @@ exports["test escaped backslash"] = function () {
 exports["test escaped chars"] = function () {
     var json = '{"foo": "\\\\\\\""}';
     assert.deepEqual(parser.parse(json), {"foo": '\\\"'});
+};
+
+exports["test formatter preserves trailing escaped backslash"] = function () {
+    // The value string ends with an escaped backslash ("a\\"). The closing
+    // quote must be recognised as a real delimiter so the brace is laid out
+    // on its own line; the old prev-char-only check left inString stuck.
+    var json = '{"foo":"a\\\\"}';
+    var expected = '{\n  "foo": "a\\\\"\n}';
+    assert.equal(formatter.formatJson(json, "  "), expected);
 };
 
 exports["test escaped \\n"] = function () {
