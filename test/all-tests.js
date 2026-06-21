@@ -1,6 +1,7 @@
 var fs = require("fs"),
     assert = require("assert"),
-    parser = require("../lib/jsonlint").parser;
+    parser = require("../lib/jsonlint").parser,
+    formatter = require("../lib/formatter.js").formatter;
 
 exports["test object"] = function () {
     var json = '{"foo": "bar"}';
@@ -20,6 +21,22 @@ exports["test escaped chars"] = function () {
 exports["test escaped \\n"] = function () {
     var json = '{"foo": "\\\\\\n"}';
     assert.deepEqual(parser.parse(json), {"foo": '\\\n'});
+};
+
+exports["test formatter handles strings ending with an escaped backslash"] = function () {
+    // A string value ending in an escaped backslash. The old single-character check
+    // mistook the escaped backslash for an escape of the closing quote, leaving the
+    // formatter "inside" the string so everything after it was laid out incorrectly.
+
+    // Single key: {"foo": "a\\"} -> the closing brace must land on its own line.
+    var single = formatter.formatJson('{"foo": "a\\\\"}', "  ");
+    assert.notEqual(single.indexOf("\n}"), -1);
+    assert.deepEqual(parser.parse(single), {"foo": "a\\"});
+
+    // Trailing content: {"a": "x\\", "b": "y"} -> the second pair must be broken out.
+    var multi = formatter.formatJson('{"a": "x\\\\", "b": "y"}', "  ");
+    assert.notEqual(multi.indexOf('\n  "b"'), -1);
+    assert.deepEqual(parser.parse(multi), {"a": "x\\", "b": "y"});
 };
 
 exports["test string with escaped line break"] = function () {
